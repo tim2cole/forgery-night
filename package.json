@@ -1,0 +1,19 @@
+{
+  "name": "forgery-night",
+  "version": "1.0.0",
+  "description": "A phone-controlled party game of art auctions, bluffing and forgeries.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test/sim.js",
+    "cloud:dev": "npx --yes wrangler@4 dev",
+    "deploy": "npx --yes wrangler@4 deploy"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "qrcode": "^1.5.4",
+    "ws": "^8.18.0"
+  }
+}
