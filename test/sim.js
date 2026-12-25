@@ -21,6 +21,9 @@ function playGame(nPlayers, rounds) {
       const txt = JSON.stringify(v);
       assert(!txt.includes('"token"'), 'leaked token');
       assert(!txt.includes('sellerId') && !txt.includes('"count"') && !txt.includes('privateFor'), 'leaked seller/count');
+      assert(!/highBidderId|winnerId|buyerId|"name":"[^"]*","amount"/.test(txt), 'leaked a bidder or buyer');
+      if (a) assert.strictEqual(v.auction.leading, a.highBidderId === p.id, 'leading flag');
+      for (const g of v.intel) if (g.ownerId) assert(room.paintings[g.id].ownerKnownBy.has(p.id), 'leaked an owner in intel');
       for (const g of [...v.intel, ...v.collection]) if (g.value !== undefined && g.verdict !== 'forgery') assert(p.known.has(g.id), 'leaked value');
       const withoutIntel = JSON.stringify({ ...v, intel: [] });
       assert(!withoutIntel.includes('"ownerId"'), 'leaked an owner outside intel');
@@ -30,7 +33,8 @@ function playGame(nPlayers, rounds) {
     }
     if (room.phase !== 'end') {
       const hv = JSON.stringify(room.hostView());
-      assert(!/sellerId|"count"|"ownerId"|deckLeft|privateText":"/.test(hv), 'host view leaked: ' + hv.match(/sellerId|"count"|"ownerId"|deckLeft|privateText":"/));
+      const bad = /sellerId|"count"|"ownerId"|deckLeft|privateText":"|highBidderId|winnerId|buyerId|"leading":true|"won":true/;
+      assert(!bad.test(hv), 'host view leaked: ' + hv.match(bad));
       const hr = room.hostView().result;
       if (hr && hr.kind === 'inspect') assert.strictEqual(hr.painting, null, 'inspected painting shown on TV');
     }

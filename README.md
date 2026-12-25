@@ -62,6 +62,8 @@ On your turn, pick one:
 
 **Auctions** are live: tap a bid button on your phone. Every late bid pushes the clock back to 6 seconds. Going once… going twice… SOLD.
 
+**Bidding is anonymous.** The TV shows only the current price. Your phone tells you privately when you're the top bidder, and only the winner learns they won. Nobody can tell who's bidding, who's sitting out, or who bought what, until the Grand Reveal.
+
 **Gallery News** sometimes hits at the start of a turn:
 - *Critic's Darling* — every authentic painting by one artist gains $200K
 - *Scathing Review* — every authentic painting by one artist loses $100K
@@ -80,7 +82,7 @@ After the chosen number of rounds (3–5), **The Grand Reveal** shows every coll
 | `game.js` | All game rules. Secrets never leave the server except to the player allowed to see them. |
 | `public/host.*` | The TV screen |
 | `public/index.html`, `player.js` | The phone controller |
-| `public/art.js` | Draws each painting from a random seed (six artist styles) |
+| `public/art.js` | Draws each painting from a random seed (12 fictional artists, each with their own style) |
 | `test/sim.js` | `npm test` plays 840 random games and checks the rules |
 
 Tweak the numbers (starting cash, bank rate, timers, forgery ratio) at the top of `game.js`. Setting `FN_SPEED=5` makes all timers 5× faster, which is handy for testing.

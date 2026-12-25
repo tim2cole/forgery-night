@@ -209,14 +209,14 @@
   function renderAuction() {
     const a = S.auction, p = a.painting, you = S.you;
     const seller = a.mine;
-    const leading = a.highBidderId === you.id;
+    const leading = a.leading;
     let h = `<div class="card">${card(p, { size: 'md', showValue: true })}
       <p class="muted" style="text-align:center;margin:8px 0 0">Under the hammer</p>
       ${p.value !== undefined && !seller ? `<div class="secret ${p.forgery ? 'bad' : ''}" style="margin-top:10px">🔍 You know: ${p.forgery ? "it's a FAKE!" : `worth ${money(p.value)}`}</div>` : ''}</div>
-      <div class="card"><div class="muted" style="text-align:center">${a.highBid ? `Top bid · <b style="color:${colorOf(a.highBidderId)}">${esc(nameOf(a.highBidderId))}</b>` : 'No bids yet'}</div>
+      <div class="card"><div class="muted" style="text-align:center">${a.highBid ? (leading ? 'Top bid · <b style="color:var(--green)">YOU</b>' : 'Top bid · 🕵️ a secret bidder') : 'No bids yet'}</div>
       <div class="bidnow">${money(a.highBid)}</div><div class="timer"><i id="tbar"></i></div>`;
     if (seller) {
-      h += `<div class="secret">🤫 This is YOUR painting. Nobody else knows.<br>Secret reserve: ${a.reserve ? money(a.reserve) : 'none'}<br><span class="muted" style="font-size:15px;font-weight:500">Keep a straight face… and maybe pretend to bid.</span></div></div>`;
+      h += `<div class="secret">🤫 This is YOUR painting. Nobody else knows.<br>Secret reserve: ${a.reserve ? money(a.reserve) : 'none'}<br><span class="muted" style="font-size:15px;font-weight:500">Bids are secret, so nobody can tell you're not bidding. Keep a straight face…</span></div></div>`;
     } else if (leading) {
       h += `<div class="winning">You're the top bidder!</div></div>`;
     } else {
@@ -233,7 +233,7 @@
     h += `<div class="card"><p class="big serif" style="color:var(--gold)">${esc(r.headline)}</p><p style="text-align:center">${esc(r.text)}</p>`;
     if (r.privateText) h += `<div class="secret ${r.privateText.includes('FORGERY') ? 'bad' : ''}">🤫 ${esc(r.privateText)}</div>`;
     if (r.mine) h += `<div class="secret">${r.kind === 'sold' ? `💰 You secretly sold it for ${money(r.amount)}!` : '🤫 Nobody bought it. It stays in your collection.'}</div>`;
-    if (r.kind === 'sold' && r.winnerId === S.you.id && r.painting) {
+    if (r.kind === 'sold' && r.won && r.painting) {
       h += `<div class="secret ${r.painting.forgery ? 'bad' : ''}">${r.painting.forgery ? '😱 Uh oh… it\'s a FORGERY. Maybe you can sell it to someone else?' : `🎉 It's authentic! Worth ${money(r.painting.value)}.`}</div>`;
     }
     return h + '</div>';
@@ -259,8 +259,8 @@
   function renderIntel() {
     const known = S.intel;
     return `<div class="card"><h3 style="margin-top:0">Intel</h3>
-      <p class="muted">Rival paintings you know about, and who owns them now. Nobody can see anyone else's collection. Inspect rivals to learn more.</p>
-      ${known.length ? `<div class="grid2">${known.map(p => card(p, { size: 'sm', showValue: true, caption: `<span style="color:${colorOf(p.ownerId)}">${esc(nameOf(p.ownerId))}</span>` })).join('')}</div>` : '<p>Nothing yet.</p>'}</div>`;
+      <p class="muted">Rival paintings you know about. Buyers are secret, so once a painting changes hands its owner is unknown until someone inspects it.</p>
+      ${known.length ? `<div class="grid2">${known.map(p => card(p, { size: 'sm', showValue: true, caption: p.ownerId ? `<span style="color:${colorOf(p.ownerId)}">${esc(nameOf(p.ownerId))}</span>` : '<span class="muted">owner unknown</span>' })).join('')}</div>` : '<p>Nothing yet.</p>'}</div>`;
   }
 
   // ---------- events ----------

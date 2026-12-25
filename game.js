@@ -21,12 +21,22 @@ const ARTISTS = [
   { name: 'Greta Lindqvist', style: 'waves' },
   { name: 'Ambrose Okafor', style: 'face' },
   { name: 'Lucia Ferrante', style: 'bloom' },
+  { name: 'Ines Valcourt', style: 'seascape' },
+  { name: 'Tobias Achterberg', style: 'skyline' },
+  { name: 'Mireille Okonkwo-Hart', style: 'stilllife' },
+  { name: 'Desmond Fairweather', style: 'dots' },
+  { name: 'Sunniva Brekke', style: 'shards' },
+  { name: 'Rafael Quintanar', style: 'strokes' },
 ];
 const COLORS = ['#e63946', '#f4a261', '#2a9d8f', '#4cc9f0', '#9b5de5', '#f15bb5', '#fee440', '#80ed99'];
 const ADJ = ['Melancholy', 'Restless', 'Golden', 'Forgotten', 'Electric', 'Quiet', 'Burning', 'Velvet', 'Distant',
-  'Crooked', 'Luminous', 'Hungry', 'Silent', 'Dancing', 'Sleepless', 'Bitter', 'Gentle', 'Wandering', 'Scarlet', 'Lonely'];
+  'Crooked', 'Luminous', 'Hungry', 'Silent', 'Dancing', 'Sleepless', 'Bitter', 'Gentle', 'Wandering', 'Scarlet', 'Lonely',
+  'Drowsy', 'Copper', 'Midnight', 'Tangled', 'Weeping', 'Feverish', 'Patient', 'Shattered', 'Amber', 'Whispering',
+  'Reluctant', 'Glass', 'Northern', 'Borrowed', 'Laughing', 'Secret'];
 const NOUN = ['Teacup', 'Harbor', 'Orchard', 'Duchess', 'Lighthouse', 'Pear', 'Afternoon', 'Violin', 'Staircase', 'Goose',
-  'Cathedral', 'Mirror', 'Accordion', 'Lemon', 'Garden', 'Widow', 'Balcony', 'Comet', 'Fisherman', 'Umbrella', 'Bishop', 'Tide'];
+  'Cathedral', 'Mirror', 'Accordion', 'Lemon', 'Garden', 'Widow', 'Balcony', 'Comet', 'Fisherman', 'Umbrella', 'Bishop', 'Tide',
+  'Pomegranate', 'Ferry', 'Sparrow', 'Bridge', 'Clocktower', 'Admiral', 'Rooftop', 'Peony', 'Lantern', 'Carousel',
+  'Orchestra', 'Sailor', 'Quince', 'Gondola', 'Fox', 'Telegram', 'Harvest', 'Minister'];
 const TEMPLATES = [
   (a, n) => `The ${a} ${n}`,
   (a, n) => `${n} in ${a} Light`,
@@ -34,6 +44,11 @@ const TEMPLATES = [
   (a, n, r) => `${a} ${n}, No. ${2 + Math.floor(r() * 9)}`,
   (a, n) => `Portrait of a ${a} ${n}`,
   (a, n) => `Where the ${n} Sleeps`,
+  (a, n) => `${n} at Dusk`,
+  (a, n) => `Untitled (${a} ${n})`,
+  (a, n) => `The ${n}'s ${a} Dream`,
+  (a, n, r) => `${a} ${n} in ${['Blue', 'Ochre', 'Crimson', 'Green', 'Grey', 'Gold'][Math.floor(r() * 6)]}`,
+  (a, n) => `Last Light on the ${n}`,
 ];
 const VALUES = [100, 150, 200, 250, 300, 350, 400, 500, 600, 750, 900, 1000].map(v => v * 1000);
 
@@ -170,6 +185,8 @@ class Room {
     p.ownerId = player.id;
     p.status = 'owned';
     player.known.add(pid);
+    // Buyers are secret: after a sale, only the new owner knows where the painting went.
+    p.ownerKnownBy = new Set([player.id]);
   }
 
   start() {
@@ -236,6 +253,7 @@ class Room {
         const p = this.paintings[pid];
         p.verdict = p.forgery ? 'forgery' : 'authentic';
         const owner = this.byId(p.ownerId);
+        for (const pl of this.players) p.ownerKnownBy.add(pl.id);
         this.news = {
           kind, title: 'Expert Exposé', pid,
           text: `An expert examined "${p.title}" (owned by ${owner.name}). Verdict: ${p.forgery ? 'A FORGERY!' : 'Authentic.'}`,
@@ -291,6 +309,7 @@ class Room {
         const p = this.paintings[pid];
         player.cash -= INSPECT_FEE;
         player.known.add(pid);
+        p.ownerKnownBy.add(player.id);
         this.addLog(`${player.name} secretly inspected one of ${owner.name}'s paintings`);
         return this.showResult({
           kind: 'inspect', pid, playerId: player.id, headline: 'Secret Inspection',
@@ -345,7 +364,7 @@ class Room {
     const now = Date.now();
     if (a.endsAt - now < AUCTION_BUMP_MS) a.endsAt = now + AUCTION_BUMP_MS;
     this.schedule(a.endsAt - now, () => this.endAuction());
-    this.setFx('bid', { name: player.name, amount });
+    this.setFx('bid', { amount });
     this.changed();
   }
 
@@ -360,11 +379,11 @@ class Room {
       winner.cash -= a.highBid;
       if (seller) seller.cash += a.highBid;
       this.give(a.pid, winner);
-      this.sales.unshift({ pid: a.pid, amount: a.highBid, buyerId: winner.id });
-      this.addLog(`"${p.title}" SOLD to ${winner.name} for ${money(a.highBid)}`);
+      this.sales.unshift({ pid: a.pid, amount: a.highBid });
+      this.addLog(`"${p.title}" SOLD for ${money(a.highBid)}`);
       return this.showResult({
         ...base, kind: 'sold', winnerId: winner.id, headline: `SOLD! ${money(a.highBid)}`,
-        text: `${winner.name} wins "${p.title}".`,
+        text: `"${p.title}" goes to a secret bidder.`,
       });
     }
     let text;
@@ -446,12 +465,12 @@ class Room {
       sales: (this.sales || []).slice(0, 8).map(x => ({ ...x, painting: this.knownPainting(x.pid, viewer) })),
       auction: a && {
         painting: this.knownPainting(a.pid, viewer),
-        mine: !!mine, highBid: a.highBid, highBidderId: a.highBidderId, endsAt: a.endsAt,
+        mine: !!mine, highBid: a.highBid, leading: !!(viewer && a.highBidderId === viewer.id), endsAt: a.endsAt,
         minBid: a.highBid ? a.highBid + INCREMENT : INCREMENT, bids: a.bids, duration: AUCTION_START_MS,
         reserve: mine ? a.reserve : undefined,
       },
       result: r && {
-        kind: r.kind, headline: r.headline, text: r.text, amount: r.amount, winnerId: r.winnerId,
+        kind: r.kind, headline: r.headline, text: r.text, amount: r.amount, won: !!(viewer && r.winnerId === viewer.id),
         playerId: r.playerId, value: r.value, payout: r.payout, forgery: r.forgery,
         reserve: r.kind === 'unsold' ? r.reserve : undefined,
         mine: !!(viewer && r.sellerId === viewer.id),
@@ -474,10 +493,13 @@ class Room {
     v.collection = this.ownedBy(pl.id).map(pid => this.knownPainting(pid, pl));
     // Only the active player learns how many paintings are left in storage.
     v.deckLeft = this.phase === 'turn' && this.active === pl ? this.deck.length : undefined;
-    // Intel: rivals' paintings this player knows about, with who owns them now.
+    // Intel: rivals' paintings this player knows about, and who owns them when this player knows that.
     v.intel = this.ownedIds()
       .filter(id => this.paintings[id].ownerId !== pl.id && (pl.known.has(id) || this.paintings[id].verdict))
-      .map(id => ({ ...this.knownPainting(id, pl), ownerId: this.paintings[id].ownerId }));
+      .map(id => {
+        const p = this.paintings[id];
+        return { ...this.knownPainting(id, pl), ownerId: p.ownerKnownBy.has(pl.id) ? p.ownerId : null };
+      });
     return v;
   }
 }

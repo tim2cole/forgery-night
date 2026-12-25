@@ -97,7 +97,7 @@
     return `<div class="muted" style="font-size:15px;line-height:1.5">
       <p>Everyone gets <b style="color:var(--ink)">$1.5M</b> and two paintings. Every painting has a <b style="color:var(--ink)">secret value</b>, and some are <b style="color:var(--red)">forgeries</b> worth nothing.</p>
       <p>You only know what <i>your</i> paintings are worth. Bid, bluff, unload your fakes, and hire appraisers to snoop.</p>
-      <p>Every auction looks the same. Nobody knows if a painting is fresh from the gallery or a rival quietly unloading a fake.</p>
+      <p>Every auction looks the same, and every bid is secret. Nobody knows who's bidding, who bought what, or whose fake is up for sale.</p>
       <p>Most money + true art value at the end wins.</p></div>`;
   }
 
@@ -141,7 +141,7 @@
   function recentSales() {
     if (!S.sales.length) return '<div class="sales"><div class="muted sub" style="text-align:center;margin-top:40px">No sales yet. Every collection is a secret until the Grand Reveal.</div></div>';
     return `<div class="sales"><div class="muted" style="margin-bottom:10px;font-size:18px;letter-spacing:.2em">RECENT SALES</div><div class="srow2">${S.sales.map(x =>
-      card(x.painting, { size: 'sm', caption: `<span class="price">${money(x.amount)} · <span style="color:${P(x.buyerId).color}">${esc(P(x.buyerId).name)}</span></span>` })).join('')}</div></div>`;
+      card(x.painting, { size: 'sm', caption: `<span class="price">${money(x.amount)} · secret buyer</span>` })).join('')}</div></div>`;
   }
 
   function turn() {
@@ -159,7 +159,7 @@
         <div class="sub">Under the hammer <span class="muted">(there may be a secret reserve)</span></div>
         <div class="sub" style="margin-top:27px">${a.highBid ? 'Current bid' : 'Opening bid'}</div>
         <div class="amt" id="amt">${a.highBid ? money(a.highBid) : money(a.minBid)}</div>
-        <div class="who" id="who">${a.highBid ? nameTag(a.highBidderId) : '<span class="muted">Bid on your phone!</span>'}</div>
+        <div class="who" id="who">${a.highBid ? '<span class="muted">🕵️ Secret bidder</span>' : '<span class="muted">Bid on your phone!</span>'}</div>
         <div class="timer"><i id="tbar"></i></div>
         <div class="going" id="going"></div>
       </div></div>`;
@@ -171,7 +171,7 @@
     const amt = document.getElementById('amt');
     amt.textContent = money(a.highBid);
     amt.classList.remove('bump'); void amt.offsetWidth; amt.classList.add('bump');
-    document.getElementById('who').innerHTML = nameTag(a.highBidderId);
+    document.getElementById('who').innerHTML = '<span class="muted">🕵️ Secret bidder</span>';
     document.querySelector('.bidbox .sub:nth-child(2)').textContent = 'Current bid';
   }
 
